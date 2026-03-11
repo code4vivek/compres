@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Converter & Resizer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .drop-zone {
+            border: 2px dashed #cbd5e1;
+            transition: all 0.3s ease;
+        }
+        .drop-zone.dragover {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+        }
+        .preview-container {
+            width: 100%;
+            height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f9fafb;
+            border-radius: 8px;
+            overflow: auto;
+        }
+        .preview-container img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        @keyframes shimmer {
+            0% { background-position: -1000px 0; }
+            100% { background-position: 1000px 0; }
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+        .slide-in {
+            animation: slideIn 0.4s ease-out;
+        }
+        .pulse-hover:hover {
+            animation: pulse 0.3s ease-in-out;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background-size: 200% 200%;
+            animation: gradientShift 3s ease infinite;
+        }
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .shimmer {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 1000px 100%;
+            animation: shimmer 2s infinite;
+        }
+        .success-message {
+            animation: slideIn 0.5s ease-out;
+        }
+        .feature-card {
+            transition: all 0.3s ease;
+        }
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.6);
+            transform: scale(0);
+            animation: ripple-animation 0.6s ease-out;
+            pointer-events: none;
+        }
+        @keyframes ripple-animation {
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+        button {
+            position: relative;
+            overflow: hidden;
+        }
+        input[type="range"] {
+            background: linear-gradient(to right, #3b82f6 0%, #3b82f6 90%, #e5e7eb 90%, #e5e7eb 100%);
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #3b82f6;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #3b82f6;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-6xl">
+        <!-- Header -->
+        <header class="text-center mb-10 fade-in">
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-800 mb-3 pulse-hover">
+                <i class="fas fa-image text-blue-600 mr-3"></i>
+                Image Converter & Resizer
+            </h1>
+            <p class="text-gray-600 text-lg">Convert image formats and resize images with ease</p>
+            
+            <!-- Feature Pills -->
+            <div class="flex flex-wrap justify-center gap-3 mt-6">
+                <span class="px-4 py-2 bg-blue-100 text-blue-700 rounded-full text-sm font-medium feature-card">
+                    <i class="fas fa-bolt mr-1"></i>Lightning Fast
+                </span>
+                <span class="px-4 py-2 bg-green-100 text-green-700 rounded-full text-sm font-medium feature-card">
+                    <i class="fas fa-shield-alt mr-1"></i>Secure Processing
+                </span>
+                <span class="px-4 py-2 bg-purple-100 text-purple-700 rounded-full text-sm font-medium feature-card">
+                    <i class="fas fa-magic mr-1"></i>Multiple Formats
+                </span>
+                <span class="px-4 py-2 bg-orange-100 text-orange-700 rounded-full text-sm font-medium feature-card">
+                    <i class="fas fa-download mr-1"></i>Instant Download
+                </span>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="bg-white rounded-2xl shadow-xl p-6 md:p-8">
+            <!-- Tabs -->
+            <div class="flex mb-8 border-b border-gray-200">
+                <button class="tab-btn px-6 py-3 font-semibold text-blue-600 border-b-2 border-blue-600 transition-all hover:bg-blue-50 rounded-t-lg" data-tab="converter">
+                    <i class="fas fa-exchange-alt mr-2"></i>
+                    Format Converter
+                </button>
+                <button class="tab-btn px-6 py-3 font-semibold text-gray-600 hover:text-blue-600 transition-all hover:bg-blue-50 rounded-t-lg" data-tab="resizer">
+                    <i class="fas fa-expand-arrows-alt mr-2"></i>
+                    Image Resizer
+                </button>
+                <button class="tab-btn px-6 py-3 font-semibold text-gray-600 hover:text-blue-600 transition-all hover:bg-blue-50 rounded-t-lg" data-tab="compressor">
+                    <i class="fas fa-file-pdf mr-2"></i>
+                    PDF Compressor
+                </button>
+            </div>
+
+            <!-- Converter Tab -->
+            <div id="converter" class="tab-content active fade-in">
+                <div class="grid md:grid-cols-2 gap-8">
+                    <!-- Upload Section -->
+                    <div>
+                        <h3 class="text-xl font-semibold mb-4 text-gray-800">
+                            <i class="fas fa-upload mr-2"></i>Upload Image
+                        </h3>
+                        <div class="drop-zone rounded-lg p-8 text-center cursor-pointer hover:bg-gray-50 transition-all feature-card" id="converterDropZone">
+                            <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-4"></i>
+                            <p class="text-gray-600 mb-2 font-medium">Drag & drop your image here</p>
+                            <p class="text-sm text-gray-500 mb-4">or</p>
+                            <label class="bg-blue-600 text-white px-6 py-2 rounded-lg cursor-pointer hover:bg-blue-700 transition-all transform hover:scale-105 inline-block">
+                                Browse Files
+                                <input type="file" id="converterInput" accept="image/*" class="hidden">
+                            </label>
+                            <p class="text-xs text-gray-400 mt-4">Supports: JPG, PNG, WebP, GIF, BMP</p>
+                        </div>
+                        
+                        <!-- Format Selection -->
+                        <div class="mt-6">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Convert to:</label>
+                            <select id="formatSelect" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <option value="jpeg">JPEG (.jpg)</option>
+                                <option value="png">PNG (.png)</option>
+                                <option value="webp">WebP (.webp)</option>
+                                <option value="gif">GIF (.gif)</option>
+                                <option value="bmp">BMP (.bmp)</option>
+                            </select>
+                        </div>
+
+                        <!-- Convert Button -->
+                        <button id="convertBtn" class="w-full mt-6 bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition-all transform hover:scale-105 disabled:bg-gray-400 disabled:cursor-not-allowed disabled:transform-none" disabled>
+                            <i class="fas fa-magic mr-2"></i>Convert Image
+                        </button>
+                    </div>
+
+                    <!-- Preview Section -->
+                    <div>
+                        <h3 class="text-xl font-semibold mb-4 text-gray-800">
+                            <i class="fas fa-eye mr-2"></i>Preview & Download
+                        </h3>
+                        <div id="converterPreview" class="border-2 border-gray-200 rounded-lg p-4 min-h-[300px] flex items-center justify-center">
+                            <p class="text-gray-400 text-center">
+                                <i class="fas fa-image text-4xl mb-2"></i><br>
+                                No image uploaded yet
+                            </p>
+                        </div>
+                        <button id="downloadConvertedBtn" class="w-full mt-4 bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition-all transform hover:scale-105 hidden">
+                            <i class="fas fa-download mr-2"></i>Download Converted Image
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Resizer Tab -->
+            <div id="resizer" class="tab-content fade-in">
+                <div class="grid md:grid-cols-2 gap-8">
+                    <!-- Upload Section -->
+                    <div>
+                        <h3 class="text-xl font-semibold mb-4 text-gray-800">
+                            <i class="fas fa-upload mr-2"></i>Upload Image
+                        </h3>
+                        <div class="drop-zone rounded-lg p-8 text-center cursor-pointer hover:bg-gray-50 transition-all feature-card" id="resizerDropZone">
+                            <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-4"></i>
+                            <p class="text-gray-600 mb-2 font-medium">Drag & drop your image here</p>
+                            <p class="text-sm text-gray-500 mb-4">or</p>
+                            <label class="bg-blue-600 text-white px-6 py-2 rounded-lg cursor-pointer hover:bg-blue-700 transition-all transform hover:scale-105 inline-block">
+                                Browse Files
+                                <input type="file" id="resizerInput" accept="image/*" class="hidden">
+                            </label>
+                            <p class="text-xs text-gray-400 mt-4">Supports: JPG, PNG, WebP, GIF, BMP</p>
+                        </div>
+
+                        <!-- Size Controls -->
+                        <div class="mt-6 space-y-4">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Width (px)</label>
+                                    <input type="number" id="widthInput" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="800" min="1" max="5000">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Height (px)</label>
+                                    <input type="number" id="heightInput" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="600" min="1" max="5000">
+                                </div>
+                            </div>
+                            
+                            <!-- File Size Controls -->
+                            <div class="bg-gray-50 p-4 rounded-lg">
+                                <h4 class="text-sm font-semibold text-gray-700 mb-3">File Size Control</h4>
+                                
+                                <!-- Current File Size -->
+                                <div class="mb-3">
+                                    <div class="flex justify-between items-center text-sm">
+                                        <span class="text-gray-600">Current file size:</span>
+                                        <span id="currentFileSize" class="font-medium text-gray-800">--</span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Estimated Output Size -->
+                                <div class="mb-3">
+                                    <div class="flex justify-between items-center text-sm">
+                                        <span class="text-gray-600">Estimated output size:</span>
+                                        <span id="estimatedSize" class="font-medium text-blue-600">--</span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Quality Slider -->
+                                <div class="mb-3">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                                        Output Quality: <span id="qualityValue" class="text-blue-600 font-semibold">90%</span>
+                                    </label>
+                                    <input type="range" id="qualitySlider" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" min="10" max="100" value="90" step="5">
+                                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                        <span>Smaller file</span>
+                                        <span>Better quality</span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Format Selection for Resizer -->
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Output Format:</label>
+                                    <select id="resizerFormatSelect" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
+                                        <option value="jpeg">JPEG (.jpg)</option>
+                                        <option value="png">PNG (.png)</option>
+                                        <option value="webp">WebP (.webp)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center">
+                                <input type="checkbox" id="maintainAspect" class="mr-2" checked>
+                                <label for="maintainAspect" class="text-sm text-gray-700">Maintain aspect ratio</label>
+                            </div>
+
+                            <!-- Original Size Display -->
+                            <div id="originalSize" class="text-sm text-gray-600 hidden">
+                                <strong>Original size:</strong> <span id="originalDimensions"></span>
+                            </div>
+                        </div>
+
+                        <!-- Resize Button -->
+                        <button id="resizeBtn" class="w-full mt-6 bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition-all transform hover:scale-105 disabled:bg-gray-400 disabled:cursor-not-allowed disabled:transform-none" disabled>
+                            <i class="fas fa-expand-arrows-alt mr-2"></i>Resize Image
+                        </button>
+                    </div>
+
+                    <!-- Preview Section -->
+                    <div>
+                        <h3 class="text-xl font-semibold mb-4 text-gray-800">
+                            <i class="fas fa-eye mr-2"></i>Preview & Download
+                        </h3>
+                        <div id="resizerPreview" class="border-2 border-gray-200 rounded-lg p-4 min-h-[300px] flex items-center justify-center">
+                            <p class="text-gray-400 text-center">
+                                <i class="fas fa-image text-4xl mb-2"></i><br>
+                                No image uploaded yet
+                            </p>
+                        </div>
+                        <button id="downloadResizedBtn" class="w-full mt-4 bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition-all transform hover:scale-105 hidden">
+                            <i class="fas fa-download mr-2"></i>Download Resized Image
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PDF Compressor Tab -->
+            <div id="compressor" class="tab-content fade-in">
+                <div class="grid md:grid-cols-2 gap-8">
+                    <!-- Upload Section -->
+                    <div>
+                        <h3 class="text-xl font-semibold mb-4 text-gray-800">
+                            <i class="fas fa-file-pdf mr-2"></i>Upload PDF
+                        </h3>
+                        <div class="drop-zone rounded-lg p-8 text-center cursor-pointer hover:bg-gray-50 transition-all feature-card" id="pdfDropZone">
+                            <i class="fas fa-file-pdf text-4xl text-red-400 mb-4"></i>
+                            <p class="text-gray-600 mb-2 font-medium">Drag & drop your PDF here</p>
+                            <p class="text-sm text-gray-500 mb-4">or</p>
+                            <label class="bg-red-600 text-white px-6 py-2 rounded-lg cursor-pointer hover:bg-red-700 transition-all transform hover:scale-105 inline-block">
+                                Browse Files
+                                <input type="file" id="pdfInput" accept=".pdf" class="hidden">
+                            </label>
+                            <p class="text-xs text-gray-400 mt-4">Supports: PDF documents up to 50MB</p>
+                        </div>
+
+                        <!-- Compression Controls -->
+                        <div class="mt-6 space-y-4">
+                            <!-- File Size Information -->
+                            <div class="bg-gray-50 p-4 rounded-lg">
+                                <h4 class="text-sm font-semibold text-gray-700 mb-3">File Size Information</h4>
+                                
+                                <!-- Current PDF Size -->
+                                <div class="mb-3">
+                                    <div class="flex justify-between items-center text-sm">
+                                        <span class="text-gray-600">Current PDF size:</span>
+                                        <span id="currentPdfSize" class="font-medium text-gray-800">--</span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Estimated Compressed Size -->
+                                <div class="mb-3">
+                                    <div class="flex justify-between items-center text-sm">
+                                        <span class="text-gray-600">Estimated compressed size:</span>
+                                        <span id="estimatedPdfSize" class="font-medium text-green-600">--</span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Compression Ratio -->
+                                <div class="mb-3">
+                                    <div class="flex justify-between items-center text-sm">
+                                        <span class="text-gray-600">Compression ratio:</span>
+                                        <span id="compressionRatio" class="font-medium text-blue-600">--</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Compression Settings -->
+                            <div class="bg-blue-50 p-4 rounded-lg">
+                                <h4 class="text-sm font-semibold text-gray-700 mb-3">Compression Settings</h4>
+                                
+                                <!-- Compression Level Slider -->
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                                        Compression Level: <span id="compressionValue" class="text-blue-600 font-semibold">Medium</span>
+                                    </label>
+                                    <input type="range" id="compressionSlider" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" min="1" max="3" value="2" step="1">
+                                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                        <span>Low</span>
+                                        <span>Medium</span>
+                                        <span>High</span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Image Quality -->
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                                        Image Quality: <span id="imageQualityValue" class="text-blue-600 font-semibold">80%</span>
+                                    </label>
+                                    <input type="range" id="imageQualitySlider" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" min="10" max="100" value="80" step="10">
+                                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                        <span>Smaller</span>
+                                        <span>Better</span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Options -->
+                                <div class="space-y-2">
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="compressImages" class="mr-2" checked>
+                                        <span class="text-sm text-gray-700">Compress images</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="compressFonts" class="mr-2" checked>
+                                        <span class="text-sm text-gray-700">Compress fonts</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="removeMetadata" class="mr-2">
+                                        <span class="text-sm text-gray-700">Remove metadata</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Compress Button -->
+                        <button id="compressBtn" class="w-full mt-6 bg-red-600 text-white py-3 rounded-lg font-semibold hover:bg-red-700 transition-all transform hover:scale-105 disabled:bg-gray-400 disabled:cursor-not-allowed disabled:transform-none" disabled>
+                            <i class="fas fa-compress mr-2"></i>Compress PDF
+                        </button>
+                    </div>
+
+                    <!-- Preview Section -->
+                    <div>
+                        <h3 class="text-xl font-semibold mb-4 text-gray-800">
+                            <i class="fas fa-eye mr-2"></i>Preview & Download
+                        </h3>
+                        <div id="pdfPreview" class="border-2 border-gray-200 rounded-lg p-4 min-h-[300px] flex items-center justify-center">
+                            <p class="text-gray-400 text-center">
+                                <i class="fas fa-file-pdf text-4xl mb-2"></i><br>
+                                No PDF uploaded yet
+                            </p>
+                        </div>
+                        <button id="downloadCompressedBtn" class="w-full mt-4 bg-red-600 text-white py-3 rounded-lg font-semibold hover:bg-red-700 transition-all transform hover:scale-105 hidden">
+                            <i class="fas fa-download mr-2"></i>Download Compressed PDF
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="text-center mt-8 text-gray-600">
+            <p>&copy; 2026 Image Converter & Resizer by Techminos. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <!-- PDF rendering (client-side) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+                'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+    </script>
+    <!-- PDF generation (client-side) -->
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
