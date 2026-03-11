@@ -677,15 +677,46 @@ function compressPdf() {
 
                 const arrayBuffer = reader.result;
 
-                // Map compression level to render scale (lower = smaller file)
                 const compressionLevel = parseInt(compressionSlider.value, 10);
-                let scale = 1.0;
-                if (compressionLevel === 1) scale = 1.0;      // Low compression (best quality)
-                else if (compressionLevel === 2) scale = 0.75; // Medium
-                else if (compressionLevel === 3) scale = 0.5;  // High compression
 
-                // Image quality slider (0.1–1.0)
-                const imageQuality = Math.max(0.1, Math.min(1, imageQualitySlider.value / 100));
+                // LOW compression: keep vector PDF, just rewrite (and optionally strip metadata)
+                if (compressionLevel === 1) {
+                    const doc = await PDFLib.PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
+
+                    if (removeMetadata.checked) {
+                        doc.setTitle('');
+                        doc.setAuthor('');
+                        doc.setSubject('');
+                        doc.setKeywords([]);
+                        doc.setProducer('');
+                        doc.setCreator('');
+                    }
+
+                    const bytes = await doc.save({ useObjectStreams: true });
+                    const processedBlob = new Blob([bytes], { type: 'application/pdf' });
+                    const url = URL.createObjectURL(processedBlob);
+                    displayCompressedResult(url, processedBlob.size, originalPdfSize);
+
+                    hideLoadingState(compressBtn, 'Compress PDF');
+                    showSuccessAnimation(pdfPreview);
+                    showSuccess('PDF saved with minimal changes (best quality).');
+                    return;
+                }
+
+                // MEDIUM / HIGH compression: rasterize pages to images with gentle settings
+                let scale = compressionLevel === 2 ? 0.97 : 0.9;
+
+                const rawQ = parseInt(imageQualitySlider.value, 10) || 80; // 10–100
+                let imageQuality;
+                if (compressionLevel === 2) {
+                    // Medium: high quality (0.85–0.95)
+                    const q = Math.max(50, Math.min(100, rawQ));
+                    imageQuality = 0.85 + (q - 50) / 50 * 0.10; // 0.85–0.95
+                } else {
+                    // High: moderate compression but still avoid low quality (0.8–0.9)
+                    const q = Math.max(40, Math.min(100, rawQ));
+                    imageQuality = 0.8 + (q - 40) / 60 * 0.10; // 0.8–0.9
+                }
 
                 // Load original PDF with pdf.js
                 const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) });
